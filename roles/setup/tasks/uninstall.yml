@@ -5,6 +5,7 @@
 - name: "Stop resource-self-description-service service"
   ansible.builtin.systemd:
     state: stopped
+    enabled: false
     daemon_reload: yes
     name: resource-self-description-service
   register: stop_service_result
