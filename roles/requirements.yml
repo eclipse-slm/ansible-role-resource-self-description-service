@@ -1,6 +1,3 @@
 ---
-roles:
-  - src: "git+https://github.com/eclipse-slm/slm-ansible-role-inventory-helper"
-    scm: git
-    version: 1.0.0
-    name: inventory_helper
+# The playbooks need no roles
+roles: []

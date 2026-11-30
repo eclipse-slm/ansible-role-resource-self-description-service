@@ -1,29 +1,34 @@
 ---
-- name: "Create inventory with target host(s)"
-  hosts: localhost
-  connection: local
-  gather_facts: no
-  tasks:
-    - name: Use inventory Helper to setup ansible inventory
-      ansible.builtin.include_role:
-        name: inventory_helper
-
-    - name: Get SLM config
-      ansible.builtin.include_role:
-        name: setup
-        tasks_from: helper/get_slm_services.yml
-
+# Contract: ansible_service (see docs/development/playbook-migration.md of the SLM)
+#   slm.resource_id                        resource of the job
+#   slm.platform.{hostname,keycloakUrl}    public platform information
+#   slm_secrets.params.resource_certificate / resource_private_key   PEM, issued by Resource Management
+#                                          (action option issueResourceCertificate)
+#   optional vars: aas_registry_url, submodel_registry_url, keycloak_url, slm_hostname, slm_ip
 - name: Install Resource Self-Description Service
-  hosts: all:!localhost
-  gather_facts: yes
-  become: yes
+  hosts: ssh
+  gather_facts: true
+  become: true
   tasks:
-    - name: "Get config from environment"
-      set_fact:
-        RESOURCE_ID: "{{ resource_id }}"  # from extra vars
-        VAULT_URL: "{{ lookup('env', 'VAULT_URL') }}"
-        VAULT_APPROLE_ROLE_ID: "{{ lookup('env', 'VAULT_APPROLE_ROLE_ID') }}"
-        VAULT_APPROLE_SECRET_ID: "{{ lookup('env', 'VAULT_APPROLE_SECRET_ID') }}"
+    - name: "Check required variables"
+      ansible.builtin.assert:
+        that:
+          - slm.resource_id is defined
+          - slm.platform.hostname is defined or (aas_registry_url is defined and submodel_registry_url is defined and slm_hostname is defined)
+          - slm.platform.keycloakUrl is defined or keycloak_url is defined
+          - slm_secrets.params.resource_certificate is defined
+          - slm_secrets.params.resource_private_key is defined
+        fail_msg: "Missing platform information (slm.platform) or the resource certificate (slm_secrets.params)"
+      no_log: true
+
+    - name: "Set platform facts"
+      ansible.builtin.set_fact:
+        RESOURCE_ID: "{{ slm.resource_id }}"
+        slm_hostname: "{{ slm_hostname | default(slm.platform.hostname) }}"
+        keycloak_url: "{{ keycloak_url | default(slm.platform.keycloakUrl) }}"
+        aas_registry_url: "{{ aas_registry_url | default('https://' ~ (slm.platform.hostname | default('')) ~ '/aas/shell-registry') }}"
+        submodel_registry_url: "{{ submodel_registry_url | default('https://' ~ (slm.platform.hostname | default('')) ~ '/aas/submodel-registry') }}"
+
     - name: "Include self-description service - install"
       ansible.builtin.include_role:
         name: "setup"
