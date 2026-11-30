@@ -35,6 +35,10 @@
     path: /etc/systemd/system/resource-self-description-service.service
     state: absent
 
+- name: "Reload systemd and forget the state of the removed unit"
+  ansible.builtin.systemd:
+    daemon_reload: yes
+
 - name: "Remove download folder"
   ansible.builtin.file:
     path: "{{ install_path }}"
