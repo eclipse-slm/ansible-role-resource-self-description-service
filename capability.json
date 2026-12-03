@@ -2,6 +2,7 @@
   "capabilityClass": "BaseConfigurationCapability",
   "name": "Self Description Service",
   "logo": "mdi-deployed-cube",
+  "playbookContract": "1.0",
   "type": [
     "SETUP"
   ],
@@ -10,9 +11,7 @@
     "UNINSTALL": {
       "actionClass": "AnsibleAction",
       "actionType": "UNINSTALL",
-      "repo": "https://github.com/eclipse-slm/ansible-role-resource-self-description-service",
-      "ref": "1.1.0",
-      "image": "ghcr.io/eclipse-slm/ansible-ee-resource-self-description-service:1.1.0",
+      "image": "ghcr.io/eclipse-slm/ansible-ee-resource-self-description-service:${capability.version}",
       "playbook": "uninstall.yml",
       "connectionTypes": [
         "ssh"
@@ -21,9 +20,7 @@
     "INSTALL": {
       "actionClass": "AnsibleAction",
       "actionType": "INSTALL",
-      "repo": "https://github.com/eclipse-slm/ansible-role-resource-self-description-service",
-      "ref": "1.1.0",
-      "image": "ghcr.io/eclipse-slm/ansible-ee-resource-self-description-service:1.1.0",
+      "image": "ghcr.io/eclipse-slm/ansible-ee-resource-self-description-service:${capability.version}",
       "playbook": "install.yml",
       "connectionTypes": [
         "ssh"
