@@ -1,5 +1,4 @@
 ---
-# Source of truth for the image ghcr.io/eclipse-slm/ansible-ee-resource-self-description-service
-# (SLM: ansible_service/ee/capabilities/resource-self-description-service). Nothing is installed at job start.
+# Must match execution-environment/requirements.yml, which is baked into the image ghcr.io/eclipse-slm/ansible-ee-resource-self-description-service. Nothing is installed at job start.
 collections:
   - name: community.general

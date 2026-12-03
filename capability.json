@@ -11,8 +11,8 @@
       "actionClass": "AnsibleAction",
       "actionType": "UNINSTALL",
       "repo": "https://github.com/eclipse-slm/ansible-role-resource-self-description-service",
-      "ref": "1.0.0",
-      "image": "ghcr.io/eclipse-slm/ansible-ee-resource-self-description-service:${slm.version}",
+      "ref": "1.1.0",
+      "image": "ghcr.io/eclipse-slm/ansible-ee-resource-self-description-service:1.1.0",
       "playbook": "uninstall.yml",
       "connectionTypes": [
         "ssh"
@@ -22,8 +22,8 @@
       "actionClass": "AnsibleAction",
       "actionType": "INSTALL",
       "repo": "https://github.com/eclipse-slm/ansible-role-resource-self-description-service",
-      "ref": "1.0.0",
-      "image": "ghcr.io/eclipse-slm/ansible-ee-resource-self-description-service:${slm.version}",
+      "ref": "1.1.0",
+      "image": "ghcr.io/eclipse-slm/ansible-ee-resource-self-description-service:1.1.0",
       "playbook": "install.yml",
       "connectionTypes": [
         "ssh"
