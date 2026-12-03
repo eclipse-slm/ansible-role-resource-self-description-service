@@ -5,6 +5,8 @@ After=network-online.target
 
 [Service]
 User={{ username }}
+# a stop (SIGTERM) of the JVM exits with 143
+SuccessExitStatus=143
 
 ExecStart=/usr/bin/java -jar {{ install_executable_path }} \
   --resource.id={{ RESOURCE_ID }} \

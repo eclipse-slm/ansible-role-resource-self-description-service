@@ -3,6 +3,7 @@
 resource_self_description_service_version: "0.0.1-SNAPSHOT"
 username: "slm"
 port: 48048
+ca_name: "pki_root_slm"
 
 download_github_user: "eclipse-slm"
 install_path: "/opt/slm/resource-self-description-service"
