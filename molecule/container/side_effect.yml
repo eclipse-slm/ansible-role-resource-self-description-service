@@ -1,0 +1,52 @@
+---
+# Runs uninstall.yml (the UNINSTALL action) and verifies that it removed what install.yml created (Java and the trusted
+# CA stay, uninstall.yml does not remove them).
+- name: Uninstall
+  ansible.builtin.import_playbook: ../../uninstall.yml
+
+- name: Verify uninstall
+  hosts: ssh
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Read the removed paths
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - /etc/systemd/system/resource-self-description-service.service
+        - /opt/slm/resource-self-description-service
+      register: removed_paths
+
+    - name: Unit file and installation folder are removed
+      ansible.builtin.assert:
+        that: removed_paths.results | selectattr('stat.exists') | list | length == 0
+        fail_msg: "still present: {{ removed_paths.results | selectattr('stat.exists') | map(attribute='item') | list }}"
+
+    - name: Read the unit
+      ansible.builtin.systemd_service:
+        name: resource-self-description-service
+      register: rsds_service
+
+    - name: systemd does not know the unit any more
+      ansible.builtin.assert:
+        that: rsds_service.status.LoadState == "not-found"
+
+    - name: Look up the user slm
+      ansible.builtin.getent:
+        database: passwd
+        key: slm
+        fail_key: false
+
+    - name: User slm is removed
+      ansible.builtin.assert:
+        that: ansible_facts.getent_passwd.slm is none
+
+    - name: Read the INPUT chain
+      ansible.builtin.command: iptables -S INPUT
+      register: input_chain
+      changed_when: false
+
+    - name: Firewall rule for port 48048 is removed
+      ansible.builtin.assert:
+        that: input_chain.stdout is not search('--dport 48048')
+        fail_msg: "{{ input_chain.stdout_lines }}"

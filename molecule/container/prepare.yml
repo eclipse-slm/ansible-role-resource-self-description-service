@@ -1,0 +1,44 @@
+---
+# Creates a test CA and a resource certificate signed by it (what Resource Management issues, see extra-vars.yml) and
+# makes the minimal container look like a typical resource of the SLM: iptables is installed and the group docker
+# exists (resources usually run Docker; the role adds the user slm to the group and fails if it does not exist, see
+# README.md, Tests).
+- name: Create the test certificates
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    pki_dir: "{{ lookup('ansible.builtin.env', 'MOLECULE_EPHEMERAL_DIRECTORY') }}/pki"
+  tasks:
+    - name: Create the directory of the test certificates
+      ansible.builtin.file:
+        path: "{{ pki_dir }}"
+        state: directory
+        mode: "0700"
+
+    - name: Create the test CA and the resource certificate
+      ansible.builtin.shell:
+        cmd: |
+          set -e
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=SLM molecule test CA" \
+            -keyout ca.key -out ca.crt
+          openssl req -newkey rsa:2048 -nodes -subj "/CN={{ groups['ssh'][0] }}" -keyout resource_cert.key -out resource_cert.csr
+          openssl x509 -req -in resource_cert.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 2 -out resource_cert.crt
+          cat resource_cert.crt ca.crt > resource_cert_chain.crt
+        chdir: "{{ pki_dir }}"
+        creates: "{{ pki_dir }}/resource_cert_chain.crt"
+
+- name: Prepare
+  hosts: ssh
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Install iptables
+      ansible.builtin.apt:
+        name: iptables
+        update_cache: true
+
+    - name: Create the group docker
+      ansible.builtin.group:
+        name: docker
+        system: true
