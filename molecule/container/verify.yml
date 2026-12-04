@@ -1,0 +1,82 @@
+---
+# After install.yml: Java 21, the service jar, unit and certificates are installed, the CA of the resource certificate is
+# trusted (system and Java store), the firewall rule exists and systemd started the service. The service itself cannot
+# keep running without the SLM platform (it registers at the AAS registry on start), so only its start is checked.
+- name: Verify install
+  hosts: ssh
+  gather_facts: false
+  become: true
+  vars:
+    install_path: /opt/slm/resource-self-description-service
+  tasks:
+    - name: Read Java version
+      ansible.builtin.command: java -version
+      register: java_version
+      changed_when: false
+
+    - name: Java 21 (Eclipse Temurin) is installed
+      ansible.builtin.assert:
+        that: java_version.stderr is search('version "21\.')
+        fail_msg: "{{ java_version.stderr }}"
+
+    - name: Read the installed files
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - "{{ install_path }}/resource-self-description-service-0.0.1-SNAPSHOT.jar"
+        - "{{ install_path }}/certs/resource_cert.crt"
+        - "{{ install_path }}/certs/resource_cert.key"
+        - /usr/local/share/ca-certificates/pki_root_slm.crt
+      register: installed_files
+
+    - name: Jar, resource certificate and key, CA certificate are installed
+      ansible.builtin.assert:
+        that:
+          - installed_files.results | rejectattr('stat.exists') | list | length == 0
+          - installed_files.results[2].stat.pw_name == "slm"
+          - installed_files.results[2].stat.mode == "0600"
+        fail_msg: "missing: {{ installed_files.results | rejectattr('stat.exists') | map(attribute='item') | list }}"
+
+    - name: Look up the CA in the Java store
+      ansible.builtin.command: keytool -list -cacerts -storepass changeit -alias pki_root_slm
+      changed_when: false
+
+    - name: Read the unit
+      ansible.builtin.systemd_service:
+        name: resource-self-description-service
+      register: rsds_service
+
+    - name: Unit is enabled, runs as user slm with the resource id, and was started
+      ansible.builtin.assert:
+        that:
+          - rsds_service.status.UnitFileState == "enabled"
+          - rsds_service.status.User == "slm"
+          - rsds_service.status.ExecStart is search('--resource.id=6f1c2f9e-0000-4000-8000-000000000001')
+          - rsds_service.status.ExecMainStartTimestamp | length > 0
+        fail_msg: >-
+          UnitFileState={{ rsds_service.status.UnitFileState }} User={{ rsds_service.status.User }}
+          ExecMainStartTimestamp={{ rsds_service.status.ExecMainStartTimestamp }} ExecStart={{ rsds_service.status.ExecStart }}
+
+    - name: Look up the user slm
+      ansible.builtin.getent:
+        database: passwd
+        key: slm
+
+    - name: Read the groups of the user slm
+      ansible.builtin.command: id -nG slm
+      register: slm_groups
+      changed_when: false
+
+    - name: User slm is in the group docker
+      ansible.builtin.assert:
+        that: "'docker' in slm_groups.stdout.split()"
+
+    - name: Read the INPUT chain
+      ansible.builtin.command: iptables -S INPUT
+      register: input_chain
+      changed_when: false
+
+    - name: Firewall rule for port 48048 exists
+      ansible.builtin.assert:
+        that: input_chain.stdout is search('-p tcp .*--dport 48048 -j ACCEPT')
+        fail_msg: "{{ input_chain.stdout_lines }}"
