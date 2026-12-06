@@ -69,7 +69,7 @@
 
 - name: "Configure Ubuntu Guest"
   ansible.builtin.include_tasks: helper/configure_ubuntu.yml
-  when: ansible_os_family == "Debian"
+  when: ansible_facts['os_family'] == "Debian"
 
 - name: "Download resource-self-description-service in version {{ resource_self_description_service_version }}"
   ansible.builtin.get_url:
@@ -106,7 +106,7 @@
     state: restarted
     daemon_reload: yes
     name: firewalld
-  when: ansible_os_family == "RedHat"
+  when: ansible_facts['os_family'] == "RedHat"
   changed_when: false
 
 - name: "customize /etc/hosts"
