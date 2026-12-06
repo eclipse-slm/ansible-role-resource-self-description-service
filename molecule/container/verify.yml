@@ -23,7 +23,7 @@
       ansible.builtin.stat:
         path: "{{ item }}"
       loop:
-        - "{{ install_path }}/resource-self-description-service-0.0.1-SNAPSHOT.jar"
+        - "{{ install_path }}/resource-self-description-service-0.1.0.jar"
         - "{{ install_path }}/certs/resource_cert.crt"
         - "{{ install_path }}/certs/resource_cert.key"
         - /usr/local/share/ca-certificates/pki_root_slm.crt

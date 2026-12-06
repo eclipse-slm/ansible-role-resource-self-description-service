@@ -12,7 +12,7 @@ The playbooks use the role `setup` of this repository. On the target host (Debia
 
 * creates the user `slm` (member of the group `docker`, if it exists),
 * removes OpenJDK packages older than 21 and installs Eclipse Temurin 21 JDK from the Adoptium apt repository,
-* downloads `resource-self-description-service-0.0.1-SNAPSHOT.jar` from the GitHub releases to
+* downloads `resource-self-description-service-0.1.0.jar` from the GitHub releases to
   `/opt/slm/resource-self-description-service`,
 * stores the resource certificate and private key in `/opt/slm/resource-self-description-service/certs` and trusts the
   root of the certificate chain (the last certificate) in the system CA store and the Java `cacerts` keystore,
