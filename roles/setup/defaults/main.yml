@@ -1,6 +1,6 @@
 ---
 # defaults file for resource_self_description_service
-resource_self_description_service_version: "0.0.1-SNAPSHOT"
+resource_self_description_service_version: "0.1.0"
 username: "slm"
 port: 48048
 ca_name: "pki_root_slm"
