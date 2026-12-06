@@ -112,8 +112,8 @@ Get the collection in one of two ways:
 The playbooks of this capability run in their own execution environment image
 `ghcr.io/eclipse-slm/ansible-ee-resource-self-description-service`, defined in the directory `execution-environment/`:
 
-- `Dockerfile`: starts from the Eclipse SLM base image `ghcr.io/eclipse-slm/ansible-ee-base:1.0.0` (pinned via
-  `ARG BASE_IMAGE`; the base image is versioned independently of the SLM) and installs the files below; nothing is installed at job start.
+- `Dockerfile`: starts from the Eclipse SLM base image `ghcr.io/eclipse-slm/slm-ansible-service/ee-base:2.22-1`
+  (ansible-core 2.22, Python 3.13; pinned via `ARG BASE_IMAGE`; the base image is versioned independently of the SLM) and installs the files below; nothing is installed at job start.
 - `requirements.txt` (Python packages), `requirements.yml` (collections), `roles.yml` (roles): exactly what the
   playbooks of this repository need. Keep them in sync with `collections/requirements.yml` and
   `roles/requirements.yml`.
@@ -184,8 +184,8 @@ scenarios (vSphere templates, AWX era) that no pipeline runs. Only `x86_64` is t
 |---|---|---|---|---|
 | 1.3.0 | – | – | not shipped | – |
 | 1.4.0 | 1.0.0 | – | executed by AWX | – |
-| 1.5.0 | 1.1.0 | 1.0 | executed by the `ansible_service` | – |
-| 1.5.0 | `main` (next release) | 1.0 | executed by the `ansible_service` | containers: Ubuntu 22.04/24.04/26.04, Debian 12/13 (see [Test matrix](#test-matrix)) |
+| 1.5.0 | 1.1.0 | 1.0 | executed by the `ansible_service`, ansible-core 2.17 (`ansible-ee-base:1.0.0`) | – |
+| 1.5.0 | `main` (next release) | 1.0 | executed by the `ansible_service`, ansible-core 2.22 (`ee-base:2.22-1`) | containers: Ubuntu 22.04/24.04/26.04, Debian 12/13 (see [Test matrix](#test-matrix)) |
 
 From SLM 1.5.0 on, compatibility follows the playbook contract (`playbookContract` in `capability.json`): the major
 version must equal the SLM's and the minor version must not be greater than the SLM's; the SLM rejects incompatible
