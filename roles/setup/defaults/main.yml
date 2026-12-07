@@ -2,7 +2,10 @@
 # defaults file for resource_self_description_service
 resource_self_description_service_version: "0.1.0"
 username: "slm"
-port: 48048
+# TCP port of the service (HTTPS) and of its iptables rule. Formerly `port`, a name ansible-core reserves (play
+# keyword, warning "Found variable using reserved name 'port'"); a caller that still sets `port` keeps working, the
+# new name wins if both are set. `port` is deprecated and will be removed in a future major version.
+resource_self_description_service_port: "{{ port | default(48048) }}"
 ca_name: "pki_root_slm"
 
 download_github_user: "eclipse-slm"

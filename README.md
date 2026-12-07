@@ -17,8 +17,8 @@ The playbooks use the role `setup` of this repository. On the target host (Debia
 * stores the resource certificate and private key in `/opt/slm/resource-self-description-service/certs` and trusts the
   root of the certificate chain (the last certificate) in the system CA store and the Java `cacerts` keystore,
 * optionally adds `<slm_ip> <slm_hostname>` to `/etc/hosts`,
-* opens TCP port `48048` with iptables and starts the systemd service `resource-self-description-service` (HTTPS on
-  port 48048, JWT issuer `<keycloak_url>/realms/fabos`, Docker as data source).
+* opens TCP port `48048` (`resource_self_description_service_port`) with iptables and starts the systemd service
+  `resource-self-description-service` (HTTPS on that port, JWT issuer `<keycloak_url>/realms/fabos`, Docker as data source).
 
 **Uninstall** (`uninstall.yml`) stops and removes the service, the firewall rule, the installation directory and the
 user `slm`, and removes `/etc/hosts` entries of former SLM versions (`consul`, `keycloak`, `aas-registry`, ...).
@@ -41,6 +41,8 @@ Variables read by `install.yml`:
 | `submodel_registry_url` | no | default `https://<slm.platform.hostname>/aas/submodel-registry` |
 | `keycloak_url` | no | default `slm.platform.keycloakUrl` |
 | `slm_hostname`, `slm_ip` | no | with `slm_ip`, `<slm_ip> <slm_hostname>` is added to `/etc/hosts` |
+| `resource_self_description_service_port` | no | TCP port of the service and of its iptables rule, default `48048` |
+| `port` | no | **deprecated**, former name of `resource_self_description_service_port` (`port` is a name ansible-core reserves and warns about); still used as fallback if `resource_self_description_service_port` is not set, will be removed in a future major version |
 
 The playbooks target the inventory group `ssh` and return no results. They do not access Consul or Vault.
 

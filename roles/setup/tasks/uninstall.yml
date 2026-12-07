@@ -11,12 +11,12 @@
   register: stop_service_result
   failed_when: false
 
-- name: "Remove rule for port {{port}}"
+- name: "Remove rule for port {{ resource_self_description_service_port }}"
   ansible.builtin.iptables:
     action: append
     chain: INPUT
     protocol: tcp
-    destination_port: "{{port}}"
+    destination_port: "{{ resource_self_description_service_port }}"
     ctstate: ["NEW", "ESTABLISHED"]
     match: ["conntrack"]
     jump: "ACCEPT"

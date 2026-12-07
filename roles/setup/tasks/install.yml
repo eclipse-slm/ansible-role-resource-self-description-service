@@ -89,13 +89,13 @@
     dest: /etc/systemd/system/resource-self-description-service.service
     force: yes
 
-# iptables -A INPUT -p tcp --dport {{ port }} -m conntrack --ctstate NEW,ESTABLISHED -j ACCEPT
-- name: "Add rule for port {{ port }}"
+# iptables -A INPUT -p tcp --dport {{ resource_self_description_service_port }} -m conntrack --ctstate NEW,ESTABLISHED -j ACCEPT
+- name: "Add rule for port {{ resource_self_description_service_port }}"
   ansible.builtin.iptables:
     action: append
     chain: INPUT
     protocol: tcp
-    destination_port: "{{ port }}"
+    destination_port: "{{ resource_self_description_service_port }}"
     ctstate: ["NEW", "ESTABLISHED"]
     match: ["conntrack"]
     jump: "ACCEPT"
