@@ -13,7 +13,7 @@ jobs:
   execution-environment:
     uses: eclipse-slm/slm-ansible-service/.github/workflows/build-execution-environment.yml@main
     with:
-      image: ansible-ee-resource-self-description-service
+      image: ghcr.io/eclipse-slm/ansible-ee-resource-self-description-service
     permissions:
       contents: read
       packages: write
