@@ -8,6 +8,8 @@
   become: true
   vars:
     install_path: /opt/slm/resource-self-description-service
+    # slm_secrets.params.resource_client_secret of extra-vars.yml, escaped for the systemd EnvironmentFile
+    expected_client_secret_line: 'AAS_AUTH_CLIENTSECRET="molecule-test-secret-\$HOME-\"quoted\"-\\\\"'
   tasks:
     - name: Read Java version
       ansible.builtin.command: java -version
@@ -23,7 +25,7 @@
       ansible.builtin.stat:
         path: "{{ item }}"
       loop:
-        - "{{ install_path }}/resource-self-description-service-0.1.0.jar"
+        - "{{ install_path }}/resource-self-description-service-0.2.0.jar"
         - "{{ install_path }}/certs/resource_cert.crt"
         - "{{ install_path }}/certs/resource_cert.key"
         - /usr/local/share/ca-certificates/pki_root_slm.crt
@@ -36,6 +38,38 @@
           - installed_files.results[2].stat.pw_name == "slm"
           - installed_files.results[2].stat.mode == "0600"
         fail_msg: "missing: {{ installed_files.results | rejectattr('stat.exists') | map(attribute='item') | list }}"
+
+    - name: Read the environment file of the service
+      ansible.builtin.stat:
+        path: /etc/default/resource-self-description-service
+      register: env_file
+
+    - name: Environment file is owned by root and not readable by others
+      ansible.builtin.assert:
+        that:
+          - env_file.stat.exists
+          - env_file.stat.pw_name == "root"
+          - env_file.stat.mode == "0600"
+
+    # The containers have no D-Bus, so systemd-run cannot parse the file here; the expected lines are what systemd
+    # parses back to the original values (double quotes, \ " $ escaped).
+    - name: Read the environment file
+      ansible.builtin.slurp:
+        src: /etc/default/resource-self-description-service
+      register: rsds_env_content
+      no_log: true
+
+    - name: Environment file holds the AAS authentication settings with the escaped client secret
+      ansible.builtin.assert:
+        that:
+          - "'AAS_AUTH_ENABLED=true' in env_lines"
+          - "'AAS_AUTH_TOKENURI=\"https://slm.molecule.test/keycloak/realms/fabos/protocol/openid-connect/token\"' in env_lines"
+          - "'AAS_AUTH_CLIENTID=\"resource-6f1c2f9e-0000-4000-8000-000000000001\"' in env_lines"
+          - "expected_client_secret_line in env_lines"
+        fail_msg: "AAS_AUTH_* settings missing or not escaped as expected (values not shown)"
+      vars:
+        env_lines: "{{ (rsds_env_content.content | b64decode).splitlines() }}"
+      no_log: true
 
     - name: Look up the CA in the Java store
       ansible.builtin.command: keytool -list -cacerts -storepass changeit -alias pki_root_slm
@@ -52,6 +86,8 @@
           - rsds_service.status.UnitFileState == "enabled"
           - rsds_service.status.User == "slm"
           - rsds_service.status.ExecStart is search('--resource.id=6f1c2f9e-0000-4000-8000-000000000001')
+          - rsds_service.status.ExecStart is not search('AAS_AUTH|secret', ignorecase=true)
+          - rsds_service.status.EnvironmentFiles is search('/etc/default/resource-self-description-service')
           - rsds_service.status.ExecMainStartTimestamp | length > 0
         fail_msg: >-
           UnitFileState={{ rsds_service.status.UnitFileState }} User={{ rsds_service.status.User }}

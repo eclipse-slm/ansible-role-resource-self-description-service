@@ -83,11 +83,31 @@
     owner: "{{ username }}"
     recurse: yes
 
+- name: "Assert the resource client credentials"
+  ansible.builtin.assert:
+    that:
+      - (resource_client_id is defined) and (resource_client_id | length > 0)
+      - (resource_client_secret is defined) and (resource_client_secret | length > 0)
+    fail_msg: "resource_client_id and resource_client_secret must be defined and not empty"
+  no_log: true
+
+# Read by systemd (root) before it starts the service as '{{ username }}'; the secret never appears on the command line.
+- name: "Write the environment file of the service"
+  ansible.builtin.template:
+    src: resource-self-description-service.env.j2
+    dest: "{{ resource_self_description_service_env_file }}"
+    owner: root
+    group: root
+    mode: '0600'
+  register: setup_env_file
+  no_log: true
+
 - name: "Copy service file"
   ansible.builtin.template:
     src: resource-self-description-service.service.j2
     dest: /etc/systemd/system/resource-self-description-service.service
     force: yes
+  register: setup_unit_file
 
 # iptables -A INPUT -p tcp --dport {{ resource_self_description_service_port }} -m conntrack --ctstate NEW,ESTABLISHED -j ACCEPT
 - name: "Add rule for port {{ resource_self_description_service_port }}"
@@ -144,9 +164,10 @@
       vars:
         _folder: "{{ install_path }}/certs"
 
+# Restart if the unit or its environment changed, so that a repeated install applies new credentials
 - name: "Start resource-self-description-service service"
   ansible.builtin.systemd:
-    state: started
+    state: "{{ 'restarted' if (setup_env_file is changed or setup_unit_file is changed) else 'started' }}"
     enabled: true
     daemon_reload: yes
     name: resource-self-description-service

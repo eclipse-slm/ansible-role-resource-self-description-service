@@ -27,6 +27,7 @@
         "ssh"
       ],
       "issueResourceCertificate": true,
+      "issueResourceClientCredentials": true,
       "configParameters": []
     }
   },
