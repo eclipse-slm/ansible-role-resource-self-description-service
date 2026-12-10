@@ -1,6 +1,6 @@
 ---
 # defaults file for resource_self_description_service
-resource_self_description_service_version: "0.1.0"
+resource_self_description_service_version: "0.2.0"
 username: "slm"
 # TCP port of the service (HTTPS) and of its iptables rule. Formerly `port`, a name ansible-core reserves (play
 # keyword, warning "Found variable using reserved name 'port'"); a caller that still sets `port` keeps working, the
