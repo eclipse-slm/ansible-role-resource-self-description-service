@@ -36,6 +36,11 @@
     path: /etc/systemd/system/resource-self-description-service.service
     state: absent
 
+- name: "Remove the environment file of the service"
+  ansible.builtin.file:
+    path: "{{ resource_self_description_service_env_file }}"
+    state: absent
+
 - name: "Reload systemd and forget the state of the removed unit"
   ansible.builtin.systemd:
     daemon_reload: yes

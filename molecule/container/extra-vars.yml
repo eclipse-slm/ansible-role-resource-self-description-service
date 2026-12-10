@@ -1,7 +1,8 @@
 ---
-# Extra vars of the test jobs, as the SLM passes them to install.yml: the resource id, the platform information and the
+# Extra vars of the test jobs, as the SLM passes them to install.yml: the resource id, the platform information, the
 # resource certificate issued by Resource Management (here a test CA and certificate prepare.yml creates in the
-# ephemeral directory of molecule; the lookups are only evaluated when install.yml uses them).
+# ephemeral directory of molecule; the lookups are only evaluated when install.yml uses them) and the credentials of the
+# Keycloak client of the resource (test values; the secret contains characters the environment file has to escape).
 slm:
   resource_ids:
     - 6f1c2f9e-0000-4000-8000-000000000001
@@ -12,3 +13,5 @@ slm_secrets:
   params:
     resource_certificate: "{{ lookup('ansible.builtin.file', lookup('ansible.builtin.env', 'MOLECULE_EPHEMERAL_DIRECTORY') ~ '/pki/resource_cert_chain.crt') }}"
     resource_private_key: "{{ lookup('ansible.builtin.file', lookup('ansible.builtin.env', 'MOLECULE_EPHEMERAL_DIRECTORY') ~ '/pki/resource_cert.key') }}"
+    resource_client_id: resource-6f1c2f9e-0000-4000-8000-000000000001
+    resource_client_secret: 'molecule-test-secret-$HOME-"quoted"-\\'

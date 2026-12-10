@@ -7,6 +7,8 @@ After=network-online.target
 User={{ username }}
 # a stop (SIGTERM) of the JVM exits with 143
 SuccessExitStatus=143
+# AAS_AUTH_* (token endpoint and client credentials of the resource for the AAS registries), mode 0600
+EnvironmentFile={{ resource_self_description_service_env_file }}
 
 ExecStart=/usr/bin/java -jar {{ install_executable_path }} \
   --resource.id={{ RESOURCE_ID }} \

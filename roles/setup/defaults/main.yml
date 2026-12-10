@@ -13,6 +13,12 @@ install_path: "/opt/slm/resource-self-description-service"
 install_executable_name: "resource-self-description-service-{{ resource_self_description_service_version }}.jar"
 install_executable_path: "{{ install_path }}/{{ install_executable_name }}"
 
+# systemd EnvironmentFile of the service with the AAS authentication settings (AAS_AUTH_*), incl. the client secret of
+# the resource: owner root, mode 0600. The service fetches a token for the AAS registries with the client credentials
+# (resource_client_id / resource_client_secret, set by install.yml) at the token endpoint of the SLM Keycloak.
+resource_self_description_service_env_file: "/etc/default/resource-self-description-service"
+aas_auth_token_uri: "{{ keycloak_url }}/realms/fabos/protocol/openid-connect/token"
+
 supported_architectures:
   - x86_64
   - aarch64

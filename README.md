@@ -16,16 +16,22 @@ The playbooks use the role `setup` of this repository. On the target host (Debia
   `/opt/slm/resource-self-description-service`,
 * stores the resource certificate and private key in `/opt/slm/resource-self-description-service/certs` and trusts the
   root of the certificate chain (the last certificate) in the system CA store and the Java `cacerts` keystore,
+* writes the AAS authentication settings of the service (`AAS_AUTH_ENABLED=true`, `AAS_AUTH_TOKENURI`,
+  `AAS_AUTH_CLIENTID`, `AAS_AUTH_CLIENTSECRET`) to the systemd `EnvironmentFile`
+  `/etc/default/resource-self-description-service` (owner `root`, mode `0600`; the secret is never on the command line
+  and the tasks handling it use `no_log`): the AAS and submodel registries are only reachable through Traefik with a
+  Keycloak token, which the service fetches with the client credentials of the resource,
 * optionally adds `<slm_ip> <slm_hostname>` to `/etc/hosts`,
 * opens TCP port `48048` (`resource_self_description_service_port`) with iptables and starts the systemd service
-  `resource-self-description-service` (HTTPS on that port, JWT issuer `<keycloak_url>/realms/fabos`, Docker as data source).
+  `resource-self-description-service` (HTTPS on that port, JWT issuer `<keycloak_url>/realms/fabos`, Docker as data source;
+  restarted if the unit or its environment file changed).
 
-**Uninstall** (`uninstall.yml`) stops and removes the service, the firewall rule, the installation directory and the
-user `slm`, and removes `/etc/hosts` entries of former SLM versions (`consul`, `keycloak`, `aas-registry`, ...).
+**Uninstall** (`uninstall.yml`) stops and removes the service, its environment file, the firewall rule, the
+installation directory and the user `slm`, and removes `/etc/hosts` entries of former SLM versions (`consul`, `keycloak`, `aas-registry`, ...).
 
 | Action | Playbook | Connection | Parameters |
 |---|---|---|---|
-| `INSTALL` | `install.yml` | `ssh` | see below; the action sets `issueResourceCertificate` |
+| `INSTALL` | `install.yml` | `ssh` | see below; the action sets `issueResourceCertificate` and `issueResourceClientCredentials` |
 | `UNINSTALL` | `uninstall.yml` | `ssh` | none |
 
 Variables read by `install.yml`:
@@ -37,9 +43,13 @@ Variables read by `install.yml`:
 | `slm.platform.keycloakUrl` | yes, unless `keycloak_url` is set | URL of the SLM Keycloak |
 | `slm_secrets.params.resource_certificate` | yes | certificate of the resource (PEM, with chain; the last certificate is the root CA) |
 | `slm_secrets.params.resource_private_key` | yes | private key of the certificate (PEM) |
+| `slm_secrets.params.resource_client_id` | yes, unless `resource_client_id` is set | id of the Keycloak client of the resource (realm `fabos`), created by Resource Management |
+| `slm_secrets.params.resource_client_secret` | yes, unless `resource_client_secret` is set | secret of that client |
 | `aas_registry_url` | no | default `https://<slm.platform.hostname>/aas/shell-registry` |
 | `submodel_registry_url` | no | default `https://<slm.platform.hostname>/aas/submodel-registry` |
 | `keycloak_url` | no | default `slm.platform.keycloakUrl` |
+| `resource_client_id`, `resource_client_secret` | no | override `slm_secrets.params.resource_client_id` / `resource_client_secret` |
+| `aas_auth_token_uri` | no | token endpoint, default `<keycloak_url>/realms/fabos/protocol/openid-connect/token` |
 | `slm_hostname`, `slm_ip` | no | with `slm_ip`, `<slm_ip> <slm_hostname>` is added to `/etc/hosts` |
 | `resource_self_description_service_port` | no | TCP port of the service and of its iptables rule, default `48048` |
 | `port` | no | **deprecated**, former name of `resource_self_description_service_port` (`port` is a name ansible-core reserves and warns about); still used as fallback if `resource_self_description_service_port` is not set, will be removed in a future major version |
@@ -54,7 +64,9 @@ Capabilities → Import* with the repository URL
 part of the default capabilities the SLM imports at startup. The SLM takes the git `ref` of the playbooks from the
 imported tag and replaces `${capability.version}` in the image name with it, so the playbooks of tag `1.1.0` run in
 `ghcr.io/eclipse-slm/ansible-ee-resource-self-description-service:1.1.0`. Because of `issueResourceCertificate`,
-Resource Management issues the resource certificate and passes it with the platform information to the job.
+Resource Management issues the resource certificate and passes it with the platform information to the job; because of
+`issueResourceClientCredentials`, it creates a Keycloak client for the resource and passes its id and secret as
+`slm_secrets.params.resource_client_id` / `resource_client_secret`.
 
 ## Usage without Eclipse SLM
 
@@ -91,6 +103,8 @@ slm_secrets:
       -----BEGIN PRIVATE KEY-----
       ...
       -----END PRIVATE KEY-----
+    resource_client_id: resource-6f1c2d1e-1234-4c3b-9a55-0b9a3e7c1f00
+    resource_client_secret: "..."
 ```
 
 Get the collection in one of two ways:
@@ -141,10 +155,12 @@ with systemd from the official distribution image and runs
 
 1. `install.yml` (the `INSTALL` action) with the variables the SLM passes (`molecule/container/extra-vars.yml`; the
    resource certificate is signed by a test CA that `prepare.yml` creates),
-2. verify: Java 21, jar, resource certificate and key (owner `slm`, mode `0600`) installed, the CA trusted in the
+2. verify: Java 21, jar, resource certificate and key (owner `slm`, mode `0600`) installed, environment file (owner
+   `root`, mode `0600`) referenced by the unit and parsed by systemd into the expected `AAS_AUTH_*` values (the test
+   secret contains characters that need escaping), no secret on the command line, the CA trusted in the
    system store and the Java `cacerts` keystore, unit enabled with user `slm` and the resource id and started by
    systemd, user `slm` in the group `docker`, iptables rule for port 48048,
-3. `uninstall.yml` (the `UNINSTALL` action) and verify: unit file and installation directory removed, unit unknown to
+3. `uninstall.yml` (the `UNINSTALL` action) and verify: unit file, environment file and installation directory removed, unit unknown to
    systemd, user `slm` removed, iptables rule removed.
 
 The service itself does not keep running in the test: on start it registers at the AAS registry of the SLM, which does
@@ -187,7 +203,7 @@ scenarios (vSphere templates, AWX era) that no pipeline runs. Only `x86_64` is t
 | 1.3.0 | – | – | not shipped | – |
 | 1.4.0 | 1.0.0 | – | executed by AWX | – |
 | 1.5.0 | 1.1.0 | 1.0 | executed by the `ansible_service`, ansible-core 2.17 (`ansible-ee-base:1.0.0`) | – |
-| 1.5.0 | `main` (next release) | 1.0 | executed by the `ansible_service`, ansible-core 2.22 (`ee-base:2.22-1`) | containers: Ubuntu 22.04/24.04/26.04, Debian 12/13 (see [Test matrix](#test-matrix)) |
+| 1.5.0 | `main` (next release) | 1.0 | executed by the `ansible_service`, ansible-core 2.22 (`ee-base:2.22-1`); needs Resource Management with `issueResourceClientCredentials` (Keycloak client per resource) | containers: Ubuntu 22.04/24.04/26.04, Debian 12/13 (see [Test matrix](#test-matrix)) |
 
 From SLM 1.5.0 on, compatibility follows the playbook contract (`playbookContract` in `capability.json`): the major
 version must equal the SLM's and the minor version must not be greater than the SLM's; the SLM rejects incompatible

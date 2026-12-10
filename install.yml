@@ -4,7 +4,11 @@
 #   slm.platform.{hostname,keycloakUrl}    public platform information
 #   slm_secrets.params.resource_certificate / resource_private_key   PEM, issued by Resource Management
 #                                          (action option issueResourceCertificate)
-#   optional vars: aas_registry_url, submodel_registry_url, keycloak_url, slm_hostname, slm_ip
+#   slm_secrets.params.resource_client_id / resource_client_secret   Keycloak client of the resource, created by
+#                                          Resource Management (action option issueResourceClientCredentials); the
+#                                          service fetches a token with it for the AAS registries behind Traefik
+#   optional vars: aas_registry_url, submodel_registry_url, keycloak_url, slm_hostname, slm_ip,
+#                  resource_client_id, resource_client_secret, aas_auth_token_uri
 - name: Install Resource Self-Description Service
   hosts: ssh
   gather_facts: true
@@ -19,7 +23,11 @@
           - slm.platform.keycloakUrl is defined or keycloak_url is defined
           - slm_secrets.params.resource_certificate is defined
           - slm_secrets.params.resource_private_key is defined
-        fail_msg: "Missing platform information (slm.platform), the resource certificate (slm_secrets.params) or the job does not have exactly one resource (slm.resource_ids)"
+          - slm_secrets.params.resource_client_id is defined or resource_client_id is defined
+          - slm_secrets.params.resource_client_secret is defined or resource_client_secret is defined
+        fail_msg: >-
+          Missing platform information (slm.platform), the resource certificate or the resource client credentials
+          (slm_secrets.params) or the job does not have exactly one resource (slm.resource_ids)
       no_log: true
 
     - name: "Set platform facts"
@@ -29,6 +37,12 @@
         keycloak_url: "{{ keycloak_url | default(slm.platform.keycloakUrl) }}"
         aas_registry_url: "{{ aas_registry_url | default('https://' ~ (slm.platform.hostname | default('')) ~ '/aas/shell-registry') }}"
         submodel_registry_url: "{{ submodel_registry_url | default('https://' ~ (slm.platform.hostname | default('')) ~ '/aas/submodel-registry') }}"
+
+    - name: "Set resource client credentials"
+      ansible.builtin.set_fact:
+        resource_client_id: "{{ resource_client_id | default(slm_secrets.params.resource_client_id) }}"
+        resource_client_secret: "{{ resource_client_secret | default(slm_secrets.params.resource_client_secret) }}"
+      no_log: true
 
     - name: "Include self-description service - install"
       ansible.builtin.include_role:
