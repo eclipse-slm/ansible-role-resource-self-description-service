@@ -156,7 +156,7 @@ with systemd from the official distribution image and runs
 1. `install.yml` (the `INSTALL` action) with the variables the SLM passes (`molecule/container/extra-vars.yml`; the
    resource certificate is signed by a test CA that `prepare.yml` creates),
 2. verify: Java 21, jar, resource certificate and key (owner `slm`, mode `0600`) installed, environment file (owner
-   `root`, mode `0600`) referenced by the unit and parsed by systemd into the expected `AAS_AUTH_*` values (the test
+   `root`, mode `0600`) referenced by the unit and holding the expected, escaped `AAS_AUTH_*` lines (the test
    secret contains characters that need escaping), no secret on the command line, the CA trusted in the
    system store and the Java `cacerts` keystore, unit enabled with user `slm` and the resource id and started by
    systemd, user `slm` in the group `docker`, iptables rule for port 48048,

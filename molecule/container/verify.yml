@@ -8,8 +8,8 @@
   become: true
   vars:
     install_path: /opt/slm/resource-self-description-service
-    # slm_secrets.params.resource_client_secret of extra-vars.yml
-    expected_client_secret: 'molecule-test-secret-$HOME-"quoted"-\\'
+    # slm_secrets.params.resource_client_secret of extra-vars.yml, escaped for the systemd EnvironmentFile
+    expected_client_secret_line: 'AAS_AUTH_CLIENTSECRET="molecule-test-secret-\$HOME-\"quoted\"-\\\\"'
   tasks:
     - name: Read Java version
       ansible.builtin.command: java -version
@@ -51,29 +51,24 @@
           - env_file.stat.pw_name == "root"
           - env_file.stat.mode == "0600"
 
-    # systemd itself parses the file (as for the unit), so the quoting of the secret is checked as well
-    - name: Read the AAS authentication settings as systemd loads them from the environment file
-      ansible.builtin.command: >-
-        systemd-run --quiet --wait --pipe --property=EnvironmentFile=/etc/default/resource-self-description-service
-        /usr/bin/env
-      register: rsds_environment
-      changed_when: false
-      failed_when: false
+    # The containers have no D-Bus, so systemd-run cannot parse the file here; the expected lines are what systemd
+    # parses back to the original values (double quotes, \ " $ escaped).
+    - name: Read the environment file
+      ansible.builtin.slurp:
+        src: /etc/default/resource-self-description-service
+      register: rsds_env_content
       no_log: true
 
-    - name: systemd-run succeeded
-      ansible.builtin.assert:
-        that: rsds_environment.rc == 0
-        fail_msg: "rc={{ rsds_environment.rc }} stderr={{ rsds_environment.stderr }}"
-
-    - name: Settings (incl. the escaped client secret) reach the service unchanged
+    - name: Environment file holds the AAS authentication settings with the escaped client secret
       ansible.builtin.assert:
         that:
-          - "'AAS_AUTH_ENABLED=true' in rsds_environment.stdout_lines"
-          - "'AAS_AUTH_TOKENURI=https://slm.molecule.test/keycloak/realms/fabos/protocol/openid-connect/token' in rsds_environment.stdout_lines"
-          - "'AAS_AUTH_CLIENTID=resource-6f1c2f9e-0000-4000-8000-000000000001' in rsds_environment.stdout_lines"
-          - "('AAS_AUTH_CLIENTSECRET=' ~ expected_client_secret) in rsds_environment.stdout_lines"
-        fail_msg: "AAS_AUTH_* settings missing or altered in the environment of the unit (values not shown)"
+          - "'AAS_AUTH_ENABLED=true' in env_lines"
+          - "'AAS_AUTH_TOKENURI=\"https://slm.molecule.test/keycloak/realms/fabos/protocol/openid-connect/token\"' in env_lines"
+          - "'AAS_AUTH_CLIENTID=\"resource-6f1c2f9e-0000-4000-8000-000000000001\"' in env_lines"
+          - "expected_client_secret_line in env_lines"
+        fail_msg: "AAS_AUTH_* settings missing or not escaped as expected (values not shown)"
+      vars:
+        env_lines: "{{ (rsds_env_content.content | b64decode).splitlines() }}"
       no_log: true
 
     - name: Look up the CA in the Java store
