@@ -58,7 +58,13 @@
         /usr/bin/env
       register: rsds_environment
       changed_when: false
+      failed_when: false
       no_log: true
+
+    - name: systemd-run succeeded
+      ansible.builtin.assert:
+        that: rsds_environment.rc == 0
+        fail_msg: "rc={{ rsds_environment.rc }} stderr={{ rsds_environment.stderr }}"
 
     - name: Settings (incl. the escaped client secret) reach the service unchanged
       ansible.builtin.assert:
