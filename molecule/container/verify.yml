@@ -1,5 +1,5 @@
 ---
-# After install.yml: Java 21, the service jar, unit and certificates are installed, the CA of the resource certificate is
+# After install.yml: Java 25, the service jar, unit and certificates are installed, the CA of the resource certificate is
 # trusted (system and Java store), the firewall rule exists and systemd started the service. The service itself cannot
 # keep running without the SLM platform (it registers at the AAS registry on start), so only its start is checked.
 - name: Verify install
@@ -16,9 +16,9 @@
       register: java_version
       changed_when: false
 
-    - name: Java 21 (Eclipse Temurin) is installed
+    - name: Java 25 (Eclipse Temurin) is installed
       ansible.builtin.assert:
-        that: java_version.stderr is search('version "21\.')
+        that: java_version.stderr is search('version "25\.')
         fail_msg: "{{ java_version.stderr }}"
 
     - name: Read the installed files

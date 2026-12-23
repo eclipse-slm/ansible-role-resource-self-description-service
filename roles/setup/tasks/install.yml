@@ -26,7 +26,7 @@
       purge: yes
     loop: "{{ openjdk_old_packages.stdout_lines }}"
     when: openjdk_old_packages.stdout != ""
-  - name: "Install Eclipse Temurin version 21"
+  - name: "Install Eclipse Temurin version 25"
     block:
       - name: "Install required packages"
         ansible.builtin.apt:
@@ -49,9 +49,9 @@
       - name: "Update apt cache"
         ansible.builtin.apt:
           update_cache: yes
-      - name: "Install Eclipse Temurin 21 JDK"
+      - name: "Install Eclipse Temurin 25 JDK"
         ansible.builtin.apt:
-          name: temurin-21-jdk
+          name: temurin-25-jdk
           state: present
 
 - block:
