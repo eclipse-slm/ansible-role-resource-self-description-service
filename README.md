@@ -11,7 +11,7 @@ The playbooks use the role `setup` of this repository. On the target host (Debia
 `x86_64`, `aarch64` or `arm64`, `become` required) **install** (`install.yml`)
 
 * creates the user `slm` (member of the group `docker`, if it exists),
-* removes OpenJDK packages older than 21 and installs Eclipse Temurin 21 JDK from the Adoptium apt repository,
+* removes OpenJDK packages older than 21 and installs Eclipse Temurin 25 JDK from the Adoptium apt repository,
 * downloads `resource-self-description-service-0.3.0.jar` from the GitHub releases to
   `/opt/slm/resource-self-description-service`,
 * stores the resource certificate and private key in `/opt/slm/resource-self-description-service/certs` and trusts the
@@ -155,7 +155,7 @@ with systemd from the official distribution image and runs
 
 1. `install.yml` (the `INSTALL` action) with the variables the SLM passes (`molecule/container/extra-vars.yml`; the
    resource certificate is signed by a test CA that `prepare.yml` creates),
-2. verify: Java 21, jar, resource certificate and key (owner `slm`, mode `0600`) installed, environment file (owner
+2. verify: Java 25, jar, resource certificate and key (owner `slm`, mode `0600`) installed, environment file (owner
    `root`, mode `0600`) referenced by the unit and holding the expected, escaped `AAS_AUTH_*` lines (the test
    secret contains characters that need escaping), no secret on the command line, the CA trusted in the
    system store and the Java `cacerts` keystore, unit enabled with user `slm` and the resource id and started by
